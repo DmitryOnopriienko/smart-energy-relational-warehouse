@@ -2,7 +2,7 @@ package kpi.ipze.smartenergy.smartenergyrelationalwarehouse.openapi
 
 import kpi.ipze.smartenergy.smartenergyrelationalwarehouse.config.OpenApiConfig
 import kpi.ipze.smartenergy.smartenergyrelationalwarehouse.tempcontrol.controller.TempControlController
-import kpi.ipze.smartenergy.smartenergyrelationalwarehouse.tempcontrol.repository.TempControlSensorRecordRepository
+import kpi.ipze.smartenergy.smartenergyrelationalwarehouse.tempcontrol.service.TempControlService
 import org.junit.jupiter.api.Test
 import org.springdoc.core.configuration.SpringDocConfiguration
 import org.springdoc.core.configuration.SpringDocJacksonKotlinModuleConfiguration
@@ -41,7 +41,7 @@ class OpenApiSpecGenerationTest {
     private lateinit var mockMvc: MockMvc
 
     @MockitoBean
-    private lateinit var repository: TempControlSensorRecordRepository
+    private lateinit var service: TempControlService
 
     @Test
     fun generateSpec() {
