@@ -2,7 +2,9 @@ package kpi.ipze.smartenergy.smartenergyrelationalwarehouse.openapi
 
 import kpi.ipze.smartenergy.smartenergyrelationalwarehouse.config.OpenApiConfig
 import kpi.ipze.smartenergy.smartenergyrelationalwarehouse.tempcontrol.controller.TempControlController
+import kpi.ipze.smartenergy.smartenergyrelationalwarehouse.tempcontrol.controller.TempControlHistoryController
 import kpi.ipze.smartenergy.smartenergyrelationalwarehouse.tempcontrol.service.TempControlService
+import kpi.ipze.smartenergy.smartenergyrelationalwarehouse.tempcontrol.service.TempControlHistoryService
 import org.junit.jupiter.api.Test
 import org.springdoc.core.configuration.SpringDocConfiguration
 import org.springdoc.core.configuration.SpringDocJacksonKotlinModuleConfiguration
@@ -25,7 +27,7 @@ import kotlin.test.assertTrue
  * Generates the OpenAPI spec from the web layer only, so no database is needed.
  * Output location is set by the `openapi.output.dir` system property (see `generateOpenApiSpec` in build.gradle.kts).
  */
-@WebMvcTest(TempControlController::class)
+@WebMvcTest(TempControlController::class, TempControlHistoryController::class)
 @Import(OpenApiConfig::class)
 @ImportAutoConfiguration(
     SpringDocConfiguration::class,
@@ -43,6 +45,9 @@ class OpenApiSpecGenerationTest {
     @MockitoBean
     private lateinit var service: TempControlService
 
+    @MockitoBean
+    private lateinit var historyService: TempControlHistoryService
+
     @Test
     fun generateSpec() {
         val outputDir = Path.of(System.getProperty("openapi.output.dir", "build/openapi"))
@@ -50,6 +55,10 @@ class OpenApiSpecGenerationTest {
 
         val json = fetch("/v3/api-docs")
         assertTrue("/api/temp-control/records" in json, "Spec does not contain controller endpoints")
+        assertTrue(
+            "/api/temp-control/control-history/records" in json,
+            "Spec does not contain control history endpoints"
+        )
         Files.writeString(outputDir.resolve("openapi.json"), json)
         Files.writeString(outputDir.resolve("openapi.yaml"), fetch("/v3/api-docs.yaml"))
     }

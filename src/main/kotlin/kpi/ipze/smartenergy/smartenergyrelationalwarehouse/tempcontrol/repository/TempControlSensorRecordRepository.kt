@@ -17,11 +17,7 @@ import java.util.stream.Stream
  * Time range bounds (`after`, `before`) are exclusive.
  */
 interface TempControlSensorRecordRepository : JpaRepository<TempControlSensorRecordEntity, Long> {
-    /**
-     * Streams measurements in the range, oldest first. Must be consumed inside a transaction and closed afterwards.
-     * Rows are fetched from PostgreSQL in portions of the fetch size and mapped to unmanaged objects, so memory use
-     * does not depend on the number of exported records.
-     */
+    /** Must be consumed inside a transaction and closed afterwards. */
     @QueryHints(QueryHint(name = HibernateHints.HINT_FETCH_SIZE, value = "1000"))
     @Query(
         """

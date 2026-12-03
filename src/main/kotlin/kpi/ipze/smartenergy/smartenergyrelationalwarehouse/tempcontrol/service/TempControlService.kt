@@ -10,11 +10,6 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 
-/**
- * Application logic of the temperature control module. Knows nothing about HTTP or DTOs:
- * "nothing found" is returned as `null` (or an empty list), and the controller decides how to report it.
- * Filtering and aggregation are delegated to the database, which uses its indexes and returns only the result.
- */
 @Service
 @Transactional(readOnly = true)
 class TempControlService(
@@ -35,9 +30,6 @@ class TempControlService(
         )
     )
 
-    /**
-     * Passes the measurements in the range to [consumer] one by one, oldest first, streaming them from the database.
-     */
     fun exportMeasurements(
         after: Instant,
         before: Instant,

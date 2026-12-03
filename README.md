@@ -33,6 +33,13 @@
 - `GET /api/temp-control/records/export`: Експортує записи за певний період часу у CSV-файл (необов'язково — з фільтрами
 за вимірюваним параметром `parameter` та за сенсором `sensorId`)
 
+Також зберігається історія керування температурою (заданої температури, поточної температури, активного пристрою та
+потужності керувального сигналу):
+- `POST /api/temp-control/control-history/records`: Додає новий запис історії керування
+- `GET /api/temp-control/control-history/records`: Отримує записи історії керування за певний період часу (запит з
+параметрами `before` та `after` у форматі ISO 8601)
+- `GET /api/temp-control/control-history/records/latest`: Отримує найновіший запис історії керування
+
 ## Технології
 - JDK 21
 - Kotlin 2.2
@@ -136,7 +143,7 @@ PostgreSQL запуститься автоматично (Spring Boot Docker Com
 |------|-----|------|
 | `id` | ціле число | Ідентифікатор запису (присвоюється автоматично, лише у відповіді) |
 | `sensorId` | ціле число | Ідентифікатор сенсора |
-| `parameter` | рядок | Вимірюваний параметр. Наразі підтримується лише `TEMPERATURE` (°C) |
+| `parameter` | рядок | Вимірюваний параметр. Підтримуються `TEMPERATURE` (°C), `HUMIDITY` (відносна вологість, %) та `CO2_CONCENTRATION` (ppm) |
 | `value` | число | Виміряне значення в одиницях параметра |
 | `timestamp` | рядок | Момент вимірювання у форматі ISO 8601, наприклад `2026-05-27T12:00:00Z` |
 
@@ -273,6 +280,49 @@ sensorId,parameter,value,timestamp
 
 > **Примітка для Windows (PowerShell):** використовуйте `curl.exe` замість `curl`, оскільки в Windows PowerShell
 > `curl` є псевдонімом команди `Invoke-WebRequest`. Для запитів з тілом JSON зручніше використовувати Swagger UI або Postman.
+
+### 9. Історія керування температурою
+Окрім записів сенсорів, додаток зберігає історію дій регулятора температури (група **Temperature control history** у
+Swagger UI). Формат запису:
+
+| Поле | Тип | Опис |
+|------|-----|------|
+| `id` | ціле число | Ідентифікатор запису (присвоюється автоматично, лише у відповіді) |
+| `timestamp` | рядок | Час виконання керування у форматі ISO 8601, наприклад `2026-05-27T12:00:00Z` |
+| `temperatureSetpoint` | число | Задана температура, °C |
+| `temperature` | число | Поточна температура в приміщенні, °C |
+| `activeDevice` | рядок або `null` | Активний пристрій: `HEAT_PUMP` (тепловий насос), `AIR_CONDITIONER` (кондиціонер) або `null`, якщо жоден пристрій не активний |
+| `controlSignalPercent` | число | Потужність керувального сигналу, від 0 до 100 % |
+
+**Додавання запису** — `POST /api/temp-control/control-history/records`
+```shell
+curl -X POST http://localhost:8080/api/temp-control/control-history/records \
+  -H "Content-Type: application/json" \
+  -d '{"timestamp": "2026-05-27T12:00:00Z", "temperatureSetpoint": 22.0, "temperature": 20.5, "activeDevice": "HEAT_PUMP", "controlSignalPercent": 35.0}'
+```
+Відповідь `201 Created` містить збережений запис:
+```json
+{
+  "record": { "id": 1, "timestamp": "2026-05-27T12:00:00Z", "temperatureSetpoint": 22.0, "temperature": 20.5, "activeDevice": "HEAT_PUMP", "controlSignalPercent": 35.0 }
+}
+```
+Якщо тіло запиту некоректне (відсутні поля, невідомий пристрій, неправильний формат дати, `controlSignalPercent` поза
+межами 0–100) — повертається `400 Bad Request`.
+
+**Отримання записів за період часу** — `GET /api/temp-control/control-history/records?after=<початок>&before=<кінець>`
+
+Повертає записи, у яких час керування знаходиться строго між `after` та `before`, упорядковані від найстаріших. Якщо
+записів немає — порожній масив; якщо параметр відсутній або має неправильний формат — `400 Bad Request`.
+```shell
+curl "http://localhost:8080/api/temp-control/control-history/records?after=2026-05-27T00:00:00Z&before=2026-05-28T00:00:00Z"
+```
+
+**Отримання останнього запису** — `GET /api/temp-control/control-history/records/latest`
+
+Повертає запис з найпізнішим часом керування; якщо записів немає — `404 Not Found`.
+```shell
+curl "http://localhost:8080/api/temp-control/control-history/records/latest"
+```
 
 ## Документація API
 Специфікація OpenAPI генерується автоматично з коду (springdoc-openapi та анотації Swagger у контролерах і DTO).
